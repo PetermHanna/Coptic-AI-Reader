@@ -43,6 +43,37 @@ With wav2vec2, every row is found within 1–3 s, including the German and Arabi
 
 **Conclusion.** Sound matching follows *spoken and lightly chanted* Coptic well. Long melismatic hymns hold single vowels for many seconds, so there are almost no sounds to match. Those need a different method: match the *melody* of the live audio against reference recordings of the same hymn (chroma features + dynamic time warping, as in music score-following). tasbeha.org has timed reference recordings by several cantors.
 
+## A lighter model for phones: ZIPA (December 2026)
+
+wav2vec2 (300M parameters, 318 MB) made phones unresponsive. It was replaced by
+**ZIPA small** (Zhu et al. 2025, `anyspeech/zipa-small-crctc-ns-700k`, 64M parameters,
+8-bit, 71 MB), a multilingual phone recognizer (`recognize_zipa.py`; same 80-band features as `android/.../Fbank.kt`, which
+reproduces them to within 0.0004, `FbankTest.kt`).
+
+Same test as above (Liturgy of St. Basil, 71 min). Score = share of seconds on the
+right line or a neighbour. Settings were tuned on the first half of the hymns only
+(`tune_sounds.mjs`) and checked on the second half, which the tuning never saw.
+
+| | wav2vec2 XLSR-53 | ZIPA small |
+|---|---|---|
+| size in the app | 318 MB | **71 MB** |
+| one 4 s step (2 laptop cores) | 0.55 s | **0.10 s** |
+| app memory (desktop test, incl. Java) | 186 MB | **121 MB** |
+| default settings | 54% | 38% |
+| tuned, unseen half | 56–63% | **62%** |
+
+ZIPA needed two changes to reach this: its output frames are 20 ms (not 40 ms), and
+a "blank penalty" of 3 (the recognizer otherwise reports silence during sung
+vowels). Penalty 2 scored 43% on the unseen half and 4 scored 49%, so 3 was kept. In
+the app: 4 s windows every second, `maxCost 0.45`, `vowelGap 0.5` (an extra or missing
+vowel costs half: chant stretches vowels). End to end (the app in a browser, the
+Kholagi open, the recording's sounds fed in every second), the Creed is followed
+through all 11 of its rows.
+
+**Licence.** The ZIPA weights are CC BY-NC-SA 4.0 (free for non-commercial use, credit
+the authors, share changes alike). The app is free and non-commercial; a paid app
+would need a different model.
+
 ## German with real voices (Multilingual LibriSpeech, `make_reading_test.py`)
 
 Book = 241 passages read aloud by real people; service = 40 passages in order (10.6 min) with one skipped section, plus hall echo and noise.

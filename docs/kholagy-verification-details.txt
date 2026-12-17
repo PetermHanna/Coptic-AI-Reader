@@ -1,0 +1,225 @@
+en: 76554 words; differences: 6 missing, 5 extra (0.014%); pages affected: 4
+cop: 38548 words; differences: 0 missing, 0 extra (0.000%); pages affected: 0
+ar: 38664 words; differences: 416 missing, 363 extra (2.015%); pages affected: 210
+  Arabic pages, ligature words the second reader cannot decode (app correct): 128
+  Arabic pages, same letters, different word spacing (checked: app follows the print): 51
+  Arabic pages, ligature words plus word spacing (checked: app follows the print): 31
+
+Arabic pages that need a look:
+
+
+All differences:
+page 16 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 17 ar: only in PDF {'ارحمنسجد': 1, 'الأار': 1} | only in app {'ارحم': 1, 'نسجد': 1, 'الأنهار': 1}
+page 18 ar: only in PDF {'ايد': 1} | only in app {'المجيد': 1}
+page 26 ar: only in PDF {'وب': 1, 'ريته': 1} | only in app {'وبريته': 1}
+page 41 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 44 ar: only in PDF {'أوالأار': 1} | only in app {'أوالأنهار': 1}
+page 45 ar: only in PDF {'أوالأار': 1, 'أوالبحير': 1, 'ات': 1} | only in app {'أوالأنهار': 1, 'أوالبحيرات': 1}
+page 47 ar: only in PDF {'ومخازم': 1} | only in app {'ومخازنهم': 1}
+page 51 ar: only in PDF {'وال': 1, 'روح': 1} | only in app {'والروح': 1}
+page 53 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 64 ar: only in PDF {'ااهد': 1} | only in app {'المجاهد': 1}
+page 66 ar: only in PDF {'فو': 1, 'جدت': 1} | only in app {'فوجدت': 1}
+page 72 ar: only in PDF {'و': 1, 'معلمنا': 1} | only in app {'ومعلمنا': 1}
+page 75 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 76 ar: only in PDF {'بالحقيقةن': 1, 'ؤ': 1, 'من': 1} | only in app {'بالحقيقة': 1, 'نؤمن': 1}
+page 80 ar: only in PDF {'أوطام': 1} | only in app {'أوطانهم': 1}
+page 81 ar: only in PDF {'الأار': 1} | only in app {'الأنهار': 1}
+page 85 ar: only in PDF {'لأا': 2} | only in app {'لأنها': 2}
+page 86 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 89 ar: only in PDF {'وليركفنع': 1, 'اد': 1} | only in app {'وليكن': 1, 'رفع': 1, 'المجد': 1}
+page 90 ar: only in PDF {'الأار': 1, 'ر': 1} | only in app {'الأنهار': 1, 'نهر': 1}
+page 91 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 93 ar: only in PDF {'اد': 2, 'لأا': 2} | only in app {'المجد': 2, 'لأنها': 2}
+page 94 ar: only in PDF {'واد': 1, 'اد': 2} | only in app {'والمجد': 1, 'المجد': 2}
+page 95 ar: only in PDF {'اد': 3} | only in app {'المجد': 3}
+page 96 ar: only in PDF {'اد': 2} | only in app {'المجد': 2}
+page 97 ar: only in PDF {'لأا': 1} | only in app {'لأنها': 1}
+page 98 ar: only in PDF {'واوس': 1} | only in app {'والمجوس': 1}
+page 101 ar: only in PDF {'اد': 2} | only in app {'المجد': 2}
+page 102 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 103 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 110 ar: only in PDF {'كلز': 1, 'مان': 1, 'وجنوم': 1, 'صنعوا': 1} | only in app {'كل': 1, 'زمان': 1, 'وجنونهم': 1, 'صنعونها': 1}
+page 112 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 116 ar: only in PDF {'اد': 2} | only in app {'المجد': 2}
+page 117 ar: only in PDF {'الأار': 1} | only in app {'الأنهار': 1}
+page 118 ar: only in PDF {'خمر': 1, 'ا': 1} | only in app {'خمرا': 1}
+page 123 ar: only in PDF {'واد': 1} | only in app {'والمجد': 1}
+page 131 ar: only in PDF {'نار': 1, 'ا': 1} | only in app {'نارا': 1}
+page 132 ar: only in PDF {'لأا': 1} | only in app {'لأنها': 1}
+page 133 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 135 ar: only in PDF {'إا': 1, 'لأا': 1, 'اد': 1} | only in app {'إنها': 1, 'لأنها': 1, 'المجد': 1}
+page 136 ar: only in PDF {'ايد': 1} | only in app {'المجيد': 1}
+page 137 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 139 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 140 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 141 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 142 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 148 ar: only in PDF {'لأا': 1} | only in app {'لأنها': 1}
+page 157 ar: only in PDF {'اد': 2} | only in app {'المجد': 2}
+page 159 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 160 ar: only in PDF {'اد': 2} | only in app {'المجد': 2}
+page 161 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 163 ar: only in PDF {'اد': 1, 'و': 1, 'احد': 1} | only in app {'المجد': 1, 'واحد': 1}
+page 164 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 165 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 168 ar: only in PDF {'و': 1, 'نزيده': 1, 'اد': 1} | only in app {'ونزيده': 1, 'المجد': 1}
+page 170 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 171 ar: only in PDF {'ولأا': 1, 'اد': 1} | only in app {'ولأنها': 1, 'المجد': 1}
+page 173 ar: only in PDF {'نعظمكياأمالنور': 1, 'الحقيقيونمجدكأيتها': 1, 'العذراءالقديسةوالدة': 1, 'الإلهلأنكولدتلنا': 1, 'مخلصالعالمأتىوخلص': 1, 'ادلكياسيدنا': 1, 'وملكناالمسيحفخر': 1} | only in app {'نعظمك': 1, 'يا': 2, 'أم': 1, 'النور': 1, 'الحقيقي': 1, 'ونمجدك': 1, 'أيتها': 1, 'العذراء': 1, 'القديسة': 1, 'والدة': 1, 'الإله': 1, 'لأنك': 1, 'ولدت': 1, 'لنا': 1, 'مخلص': 1, 'العالم': 1, 'أتى': 1, 'وخلص': 1, 'المجد': 1, 'لك': 1, 'سيدنا': 1, 'وملكنا': 1, 'المسيح': 1, 'فخر': 1}
+page 175 ar: only in PDF {'ياحملاللهياحاملخطية': 1, 'العالماسمعناوارحمنا': 1} | only in app {'يا': 2, 'حمل': 1, 'الله': 1, 'حامل': 1, 'خطية': 1, 'العالم': 1, 'اسمعنا': 1, 'وارحمنا': 1}
+page 177 ar: only in PDF {'أ': 1, 'ذكر': 1} | only in app {'أذكر': 1}
+page 181 ar: only in PDF {'مبا': 1, 'رك': 1} | only in app {'مبارك': 1}
+page 182 ar: only in PDF {'ب': 1, 'اركوا': 1, 'اد': 1} | only in app {'باركوا': 1, 'المجد': 1}
+page 184 ar: only in PDF {'لمغف': 1, 'رة': 1} | only in app {'لمغفرة': 1}
+page 186 ar: only in PDF {'اد': 1, 'حق': 1, 'ا': 1} | only in app {'المجد': 1, 'حقا': 1}
+page 190 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 192 ar: only in PDF {'اتمعين': 1} | only in app {'المجتمعين': 1}
+page 193 ar: only in PDF {'حق': 1, 'ا': 1, 'اية': 1} | only in app {'حقا': 1, 'نهاية': 1}
+page 194 ar: only in PDF {'امرة': 1, 'ي': 1, 'رفع': 1} | only in app {'المجمرة': 1, 'يرفع': 1}
+page 195 ar: only in PDF {'امرة': 2, 'العذراءو': 1, 'ع': 1, 'نبر': 1, 'ها': 1} | only in app {'المجمرة': 2, 'العذراء': 1, 'وعنبرها': 1}
+page 198 ar: only in PDF {'ااهد': 2} | only in app {'المجاهد': 2}
+page 199 ar: only in PDF {'ااهد': 2} | only in app {'المجاهد': 2}
+page 201 ar: only in PDF {'ر': 1, 'ئيس': 1} | only in app {'رئيس': 1}
+page 203 ar: only in PDF {'أيض': 1, 'ا': 1, 'اد': 1} | only in app {'أيضا': 1, 'المجد': 1}
+page 205 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 207 ar: only in PDF {'الأار': 1} | only in app {'الأنهار': 1}
+page 209 ar: only in PDF {'أ': 1, 'ربعة': 1} | only in app {'أربعة': 1}
+page 210 ar: only in PDF {'روح': 1, 'وال': 1} | only in app {'والروح': 1}
+page 211 ar: only in PDF {'وتثبتفى': 1} | only in app {'وتثبت': 1, 'فى': 1}
+page 215 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 217 ar: only in PDF {'اد': 2} | only in app {'المجد': 2}
+page 218 ar: only in PDF {'العذ': 1, 'راء': 1, 'اد': 1} | only in app {'العذراء': 1, 'المجد': 1}
+page 219 ar: only in PDF {'لأا': 2} | only in app {'لأنها': 2}
+page 220 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 221 ar: only in PDF {'الأار': 1, 'و': 1, 'الزروع': 1} | only in app {'الأنهار': 1, 'والزروع': 1}
+page 224 ar: only in PDF {'اد': 4} | only in app {'المجد': 4}
+page 226 ar: only in PDF {'اد': 2} | only in app {'المجد': 2}
+page 227 ar: only in PDF {'أوطام': 1, 'الأار': 1} | only in app {'أوطانهم': 1, 'الأنهار': 1}
+page 231 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 233 ar: only in PDF {'لأا': 1} | only in app {'لأنها': 1}
+page 240 en: only in PDF {'transfiguredonmounttabor': 1} | only in app {'on': 1, 'transfigured': 1, 'mount': 1, 'tabor': 1}
+page 245 ar: only in PDF {'عليناو': 1, 'على': 1} | only in app {'علينا': 1, 'وعلى': 1}
+page 246 ar: only in PDF {'وجنوم': 1, 'يصنعوا': 1} | only in app {'وجنونهم': 1, 'يصنعونها': 1}
+page 247 ar: only in PDF {'ا': 1, 'رحم': 1} | only in app {'ارحم': 1}
+page 251 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 252 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 253 ar: only in PDF {'أما': 1, 'و': 1} | only in app {'وأما': 1}
+page 254 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 258 ar: only in PDF {'الزر': 1, 'وع': 1} | only in app {'الزروع': 1}
+page 260 ar: only in PDF {'ط': 1, 'ريق': 1} | only in app {'طريق': 1}
+page 265 ar: only in PDF {'حالو': 1, 'فى': 1} | only in app {'حال': 1, 'وفى': 1}
+page 268 ar: only in PDF {'يرعوم': 1} | only in app {'يرعونهم': 1}
+page 277 ar: only in PDF {'اتمعين': 1} | only in app {'المجتمعين': 1}
+page 283 ar: only in PDF {'ع': 1, 'لهم': 1} | only in app {'علهم': 1}
+page 284 ar: only in PDF {'الأرثو': 1, 'ذكسيين': 1, 'اد': 1} | only in app {'الأرثوذكسيين': 1, 'المجد': 1}
+page 285 ar: only in PDF {'و': 1, 'مبارك': 1, 'حق': 1, 'ا': 1} | only in app {'ومبارك': 1, 'حقا': 1}
+page 287 ar: only in PDF {'باد': 1} | only in app {'بالمجد': 1}
+page 288 ar: only in PDF {'وأفكا': 1, 'رنا': 1} | only in app {'وأفكارنا': 1}
+page 289 ar: only in PDF {'وارب': 1, 'اد': 1} | only in app {'والمجرب': 1, 'المجد': 1}
+page 291 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 293 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 297 ar: only in PDF {'اد': 2} | only in app {'المجد': 2}
+page 298 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 299 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 301 ar: only in PDF {'اد': 3} | only in app {'المجد': 3}
+page 305 ar: only in PDF {'لأم': 1, 'و': 1, 'صيحوا': 1} | only in app {'لأنهم': 1, 'وصيحوا': 1}
+page 307 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 308 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 309 ar: only in PDF {'واد': 1, 'إلى': 1, 'و': 1, 'خبز': 1, 'ا': 2, 'كأس': 1} | only in app {'والمجد': 1, 'وإلى': 1, 'خبزا': 1, 'كأسا': 1}
+page 311 ar: only in PDF {'اد': 1, 'سر': 1, 'ا': 2, 'عظيم': 1, 'وي': 1} | only in app {'المجد': 1, 'سرا': 1, 'عظيما': 1, 'ونهي': 1}
+page 312 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 315 ar: only in PDF {'ار': 1} | only in app {'نهار': 1}
+page 316 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 318 en: only in PDF {'lions': 1, "'": 1} | only in app {"lions'": 1}
+page 322 ar: only in PDF {'ذ': 1, 'لة': 1, 'ر': 1, 'د': 1} | only in app {'ذلة': 1, 'رد': 1}
+page 325 ar: only in PDF {'فإا': 1} | only in app {'فإنها': 1}
+page 328 ar: only in PDF {'اد': 1, 'ذات': 1, 'ا': 1} | only in app {'المجد': 1, 'ذاتا': 1}
+page 329 ar: only in PDF {'وما': 1, 'ؤه': 1, 'ر': 1} | only in app {'وماؤه': 1, 'نهر': 1}
+page 332 ar: only in PDF {'وزم': 1, 'البقاعي': 1, 'تلوه': 1} | only in app {'ونهزم': 1, 'البقاع': 1, 'يتلوه': 1}
+page 333 ar: only in PDF {'المصب': 1, 'اح': 1} | only in app {'المصباح': 1}
+page 334 ar: only in PDF {'وجر': 1, 'أد': 1, 'فأم': 1} | only in app {'ونهجر': 1, 'أنهد': 1, 'فأنهم': 1}
+page 335 ar: only in PDF {'لأا': 1} | only in app {'لأنها': 1}
+page 341 ar: only in PDF {'لأما': 1} | only in app {'لأنهما': 1}
+page 343 ar: only in PDF {'لأم': 1, 'للحجا': 1, 'رة': 1, 'الديانليس': 1} | only in app {'لأنهم': 1, 'للحجارة': 1, 'الديان': 1, 'ليس': 1}
+page 345 ar: only in PDF {'شفاهأتؤمن': 1, 'اللهفقال': 1, 'آراهأجابه': 1, 'الإنجيلتعالى': 1, 'لأا': 1} | only in app {'شفاه': 1, 'أتؤمن': 1, 'الله': 1, 'فقال': 1, 'آراه': 1, 'أجابه': 1, 'الإنجيل': 1, 'تعالى': 1, 'لأنها': 1}
+page 347 ar: only in PDF {'اد': 1, 'ال': 1, 'رب': 1} | only in app {'المجد': 1, 'الرب': 1}
+page 349 en: only in PDF {'2': 1} | only in app {}
+page 349 ar: only in PDF {'اد': 1, 'يقين': 1, 'ا': 1} | only in app {'المجد': 1, 'يقينا': 1}
+page 350 ar: only in PDF {'اد': 1, 'حق': 2, 'ا': 6, 'خارج': 1, 'قبر': 1, 'فارغ': 1, 'أيض': 1} | only in app {'المجد': 1, 'حقا': 2, 'خارجا': 1, 'قبرا': 1, 'فارغا': 1, 'أيضا': 1}
+page 351 ar: only in PDF {'باد': 1} | only in app {'بالمجد': 1}
+page 354 ar: only in PDF {'د': 1} | only in app {'لمجد': 1}
+page 355 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 356 ar: only in PDF {'اض': 1} | only in app {'انهض': 1}
+page 357 ar: only in PDF {'اد': 1, 'الأار': 1} | only in app {'المجد': 1, 'الأنهار': 1}
+page 359 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 362 ar: only in PDF {'بارك': 1, 'وا': 1, 'سيدتناو': 1, 'ملكتنا': 1} | only in app {'باركوا': 1, 'سيدتنا': 1, 'وملكتنا': 1}
+page 364 ar: only in PDF {'واد': 1} | only in app {'والمجد': 1}
+page 366 ar: only in PDF {'وطهرنىلأ': 1, 'كون': 1} | only in app {'وطهرنى': 1, 'لأكون': 1}
+page 372 ar: only in PDF {'وفعلروحك': 1, 'اد': 1} | only in app {'وفعل': 1, 'روحك': 1, 'المجد': 1}
+page 375 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 382 ar: only in PDF {'يتنى': 1} | only in app {'نهيتنى': 1}
+page 388 ar: only in PDF {'و': 1, 'الماء': 1} | only in app {'والماء': 1}
+page 390 ar: only in PDF {'السم': 1, 'وات': 1, 'كلا': 1, 'لح': 1} | only in app {'السموات': 1, 'كل': 1, 'حال': 1}
+page 393 ar: only in PDF {'يرعوم': 1} | only in app {'يرعونهم': 1}
+page 407 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 413 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 417 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 419 ar: only in PDF {'اتمعين': 1} | only in app {'المجتمعين': 1}
+page 420 ar: only in PDF {'اتمعين': 1} | only in app {'المجتمعين': 1}
+page 421 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 424 ar: only in PDF {'و': 1, 'احدة': 1} | only in app {'واحدة': 1}
+page 425 ar: only in PDF {'واد': 1, 'اد': 2} | only in app {'والمجد': 1, 'المجد': 2}
+page 426 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 427 ar: only in PDF {'اد': 2} | only in app {'المجد': 2}
+page 429 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 430 ar: only in PDF {'لأا': 1} | only in app {'لأنها': 1}
+page 431 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 432 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 436 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 438 ar: only in PDF {'رب': 1} | only in app {'نهرب': 1}
+page 439 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 441 ar: only in PDF {'وارا': 1} | only in app {'ونهارا': 1}
+page 442 ar: only in PDF {'الأار': 1} | only in app {'الأنهار': 1}
+page 445 ar: only in PDF {'سرور': 1, 'ا': 2, 'وفرح': 1} | only in app {'سرورا': 1, 'وفرحا': 1}
+page 452 ar: only in PDF {'ارا': 1} | only in app {'نهارا': 1}
+page 453 en: only in PDF {'x3': 2} | only in app {}
+page 472 ar: only in PDF {'و': 1, 'الظاهرات': 1, 'ومخازم': 1} | only in app {'والظاهرات': 1, 'ومخازنهم': 1}
+page 478 ar: only in PDF {'ع': 1, 'لهم': 1} | only in app {'علهم': 1}
+page 480 ar: only in PDF {'حق': 1, 'ا': 1} | only in app {'حقا': 1}
+page 481 ar: only in PDF {'نربا': 1, 'د': 1} | only in app {'ربنا': 1, 'لمجد': 1}
+page 485 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 486 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 487 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 491 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 492 ar: only in PDF {'كلي': 1, 'خةط': 1, 'اد': 1} | only in app {'كل': 1, 'خطية': 1, 'المجد': 1}
+page 497 ar: only in PDF {'اد': 2} | only in app {'المجد': 2}
+page 498 ar: only in PDF {'اد': 2} | only in app {'المجد': 2}
+page 500 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 502 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 505 ar: only in PDF {'و': 1, 'الآن': 1, 'الممل': 1, 'وءة': 1} | only in app {'والآن': 1, 'المملوءة': 1}
+page 514 ar: only in PDF {'ادلية': 1} | only in app {'المجدلية': 1}
+page 515 ar: only in PDF {'المع': 1, 'زى': 1} | only in app {'المعزى': 1}
+page 517 ar: only in PDF {'الش': 1, 'ريرة': 1} | only in app {'الشريرة': 1}
+page 518 ar: only in PDF {'اوس': 1} | only in app {'المجوس': 1}
+page 520 ar: only in PDF {'المع': 1, 'زى': 1} | only in app {'المعزى': 1}
+page 521 ar: only in PDF {'ور': 1, 'باعلأة': 1, 'و': 1, 'الأربعون': 1} | only in app {'والأربعة': 1, 'والأربعون': 1}
+page 522 ar: only in PDF {'من': 1, 'و': 1} | only in app {'ومن': 1}
+page 523 ar: only in PDF {'مخ': 1, 'زي': 1} | only in app {'مخزي': 1}
+page 525 ar: only in PDF {'و': 2, 'عارا': 1, 'مخ': 1, 'زى': 1, 'قولوا': 1} | only in app {'وعارا': 1, 'مخزى': 1, 'وقولوا': 1}
+page 530 ar: only in PDF {'غفران': 1, 'ا': 1, 'العالمو': 1, 'تخضب': 1} | only in app {'غفرانا': 1, 'العالم': 1, 'وتخضب': 1}
+page 532 ar: only in PDF {'أيض': 1, 'ا': 1} | only in app {'أيضا': 1}
+page 534 ar: only in PDF {'قلب': 1, 'ا': 2, 'طاهر': 1} | only in app {'قلبا': 1, 'طاهرا': 1}
+page 535 ar: only in PDF {'دموع': 1, 'ا': 4, 'ظاهر': 1, 'سر': 1, 'واحد': 1} | only in app {'دموعا': 1, 'ظاهرا': 1, 'سرا': 1, 'واحدا': 1}
+page 536 ar: only in PDF {'أب': 1, 'ا': 1} | only in app {'أبا': 1}
+page 541 ar: only in PDF {'ال': 1, 'وحيد': 1} | only in app {'الوحيد': 1}
+page 544 ar: only in PDF {'و': 1, 'نسألك': 1} | only in app {'ونسألك': 1}
+page 546 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 547 ar: only in PDF {'معهو': 1, 'مع': 1} | only in app {'معه': 1, 'ومع': 1}
+page 549 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 550 ar: only in PDF {'ايية': 1} | only in app {'المجيية': 1}
+page 551 ar: only in PDF {'اد': 1} | only in app {'المجد': 1}
+page 553 ar: only in PDF {'و': 1, 'الموضوعات': 1, 'نإ': 1} | only in app {'والموضوعات': 1, 'إن': 1}
+page 554 ar: only in PDF {'د': 1, 'اد': 1} | only in app {'لمجد': 1, 'المجد': 1}
+page 557 ar: only in PDF {'مخازم': 1} | only in app {'مخازنهم': 1}

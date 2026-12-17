@@ -13,8 +13,17 @@ android {
         targetSdk = 35
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "0.1." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
-        // real phones only: keeps the app smaller
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+    }
+
+    // One app per phone type, so each carries only its own copy of the AI runtime
+    // (36 MB for 64-bit phones, 26 MB for old 32-bit ones) instead of both.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = false
+        }
     }
 
     buildTypes {
@@ -30,7 +39,7 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
 
-    // the AI model must not be compressed inside the app, so it can be copied out fast
+    // the AI model is stored uncompressed, so the phone can read it in place
     androidResources { noCompress += listOf("ort") }
 
     sourceSets["main"].assets.srcDirs(layout.buildDirectory.dir("generated/www-assets"))
@@ -44,7 +53,7 @@ val copyWebAssets by tasks.registering(Sync::class) {
         into("www")
     }
     from(rootProject.file("model")) {
-        include("w2v_int8.ort", "vocab.json")
+        include("zipa_small_ns.ort", "tokens.txt")
         into("model")
     }
     into(layout.buildDirectory.dir("generated/www-assets"))
@@ -54,4 +63,5 @@ tasks.named("preBuild") { dependsOn(copyWebAssets) }
 dependencies {
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
     implementation("androidx.webkit:webkit:1.12.1")
+    testImplementation("junit:junit:4.13.2")
 }

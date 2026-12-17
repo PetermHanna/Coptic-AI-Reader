@@ -12,8 +12,10 @@ import android.media.MediaRecorder
 import android.os.SystemClock
 import org.json.JSONArray
 import java.io.File
+import java.io.FileInputStream
 import java.io.RandomAccessFile
 import java.nio.FloatBuffer
+import java.nio.LongBuffer
 import java.nio.MappedByteBuffer
 import java.nio.channels.FileChannel
 import java.util.concurrent.Executors
@@ -23,12 +25,14 @@ import kotlin.math.sqrt
 
 /**
  * Follows Coptic by sound, fully on the phone (no internet):
- * microphone -> last 4 seconds -> AI model (wav2vec2 phonemes, ONNX Runtime) ->
- * list of sounds -> sent to the page, which finds them in the book's Coptic text.
+ * microphone -> last 4 s -> 80-band features (Fbank) -> ZIPA small phone recognizer
+ * (Zhu et al. 2025, ~64M parameters, 71 MB, ONNX Runtime) -> list of IPA sounds ->
+ * the page finds them in the book's Coptic text (src/sounds.js).
  *
- * Memory: the model file is memory-mapped and used in place, so its ~320 MB of
- * weights are not copied into the app's memory (app memory ~190 MB instead of
- * ~720 MB). Android can reclaim those pages instead of killing the app.
+ * Light by design: one 4 s step takes ~0.1 s on a laptop core pair (vs ~0.55 s for
+ * the wav2vec2 model used before), the model is memory-mapped and used in place
+ * (straight from the app package on 64-bit phones), 2 threads, and the loop always
+ * rests at least as long as a step took.
  */
 class CopticListener(
     private val context: Context,
@@ -41,6 +45,7 @@ class CopticListener(
     @Volatile private var running = false
     private var session: OrtSession? = null
     private var modelBuffer: MappedByteBuffer? = null // keep mapped while the session lives
+    private val fbank = Fbank()
 
     // ring buffer with the last WINDOW_S seconds of audio
     private val ring = FloatArray(SAMPLE_RATE * WINDOW_S)
@@ -84,30 +89,68 @@ class CopticListener(
         }.start()
     }
 
-    private fun loadModel(): Pair<OrtSession, List<String>> {
-        // refuse politely instead of being killed when the phone is short on memory
+    private fun loadModel(): Pair<OrtSession, Map<Int, String>> {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val mi = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
-        if (mi.availMem < 350L * 1024 * 1024) {
+        if (mi.availMem < 150L * 1024 * 1024) {
             throw IllegalStateException("not enough free memory (${mi.availMem / 1_048_576} MB). Close other apps and try again.")
         }
+        // older app versions kept a 320 MB model here: free that space
+        for (old in listOf("w2v_int8.ort", "w2v_int8.onnx")) File(context.filesDir, old).delete()
 
-        val file = File(context.filesDir, "w2v_int8.ort")
-        val size = context.assets.openFd("model/w2v_int8.ort").use { it.length }
+        // tokens.txt: "<symbol> <id>" per line
+        val vocab = context.assets.open("model/tokens.txt").bufferedReader().readLines()
+            .mapNotNull { line -> line.trim().split(Regex("\\s+")).takeIf { it.size == 2 }?.let { it[1].toInt() to it[0] } }
+            .toMap()
+
+        val prefs = context.getSharedPreferences("coptic_ai", Context.MODE_PRIVATE)
+        if (prefs.getBoolean(DIRECT_PENDING, false)) {
+            // the app died while loading the model in place last time: use a copy from now on
+            prefs.edit().putBoolean(DIRECT_FAILED, true).putBoolean(DIRECT_PENDING, false).commit()
+        }
+        if (android.os.Process.is64Bit() && !prefs.getBoolean(DIRECT_FAILED, false)) {
+            try {
+                prefs.edit().putBoolean(DIRECT_PENDING, true).commit()
+                val session = openSession(modelInPackage())
+                prefs.edit().putBoolean(DIRECT_PENDING, false).commit()
+                File(context.filesDir, MODEL).delete()     // a copy from an older version
+                return session to vocab
+            } catch (e: Exception) {
+                prefs.edit().putBoolean(DIRECT_FAILED, true).putBoolean(DIRECT_PENDING, false).commit()
+                modelBuffer = null
+            }
+        }
+        return openSession(modelCopy()) to vocab
+    }
+
+    /**
+     * The model inside the app package, read in place: it is stored uncompressed
+     * (build.gradle.kts), so no 71 MB copy on the phone. Only on 64-bit phones: the
+     * model starts 4 bytes off an 8-byte boundary there, which 64-bit ARM reads fine
+     * (checked: identical output) but some 32-bit instructions do not.
+     */
+    private fun modelInPackage(): MappedByteBuffer =
+        context.assets.openFd("model/$MODEL").use { fd ->
+            FileInputStream(fd.fileDescriptor).channel.use { ch ->
+                ch.map(FileChannel.MapMode.READ_ONLY, fd.startOffset, fd.length)
+            }
+        }
+
+    /** A copy of the model in the app's files (made once). */
+    private fun modelCopy(): MappedByteBuffer {
+        val file = File(context.filesDir, MODEL)
+        val size = context.assets.openFd("model/$MODEL").use { it.length }
         if (!file.exists() || file.length() != size) {
             Breadcrumbs.mark(context, "preparing the Coptic AI (copying the model)")
-            onStatus("Preparing the Coptic AI (first time only, ~20 s)…")
-            File(context.filesDir, "w2v_int8.onnx").delete() // older app versions
-            context.assets.open("model/w2v_int8.ort").use { input -> file.outputStream().use { input.copyTo(it, 1 shl 20) } }
+            onStatus("Preparing the Coptic AI (first time only)…")
+            context.assets.open("model/$MODEL").use { input -> file.outputStream().use { input.copyTo(it, 1 shl 20) } }
         }
-        val vocab = context.assets.open("model/vocab.json").bufferedReader().use { it.readText() }
-            .let { JSONArray(it) }.let { a -> List(a.length()) { a.getString(it) } }
+        return RandomAccessFile(file, "r").use { raf -> raf.channel.map(FileChannel.MapMode.READ_ONLY, 0, raf.length()) }
+    }
 
+    /** Open the model and run it once on silence, so a problem shows here, not mid-service. */
+    private fun openSession(buffer: MappedByteBuffer): OrtSession {
         Breadcrumbs.mark(context, "loading the Coptic AI model")
-        onStatus("Loading the Coptic AI…")
-        val buffer = RandomAccessFile(file, "r").use { raf ->
-            raf.channel.map(FileChannel.MapMode.READ_ONLY, 0, raf.length())
-        }
         modelBuffer = buffer
         val opts = OrtSession.SessionOptions().apply {
             setIntraOpNumThreads(2)               // gentle on battery and heat
@@ -117,7 +160,20 @@ class CopticListener(
             addConfigEntry("session.use_ort_model_bytes_for_initializers", "1")
             addConfigEntry("session.disable_prepacking", "1")
         }
-        return OrtEnvironment.getEnvironment().createSession(buffer, opts) to vocab
+        val session = OrtEnvironment.getEnvironment().createSession(buffer, opts)
+        try {
+            val env = OrtEnvironment.getEnvironment()
+            val frames = 100L
+            OnnxTensor.createTensor(env, FloatBuffer.wrap(FloatArray(frames.toInt() * 80) { -15f }), longArrayOf(1, frames, 80)).use { x ->
+                OnnxTensor.createTensor(env, LongBuffer.wrap(longArrayOf(frames)), longArrayOf(1)).use { lens ->
+                    session.run(mapOf("x" to x, "x_lens" to lens)).close()
+                }
+            }
+        } catch (e: Exception) {
+            session.close()
+            throw e
+        }
+        return session
     }
 
     @SuppressLint("MissingPermission") // checked by MainActivity before starting
@@ -146,11 +202,8 @@ class CopticListener(
         }.apply { isDaemon = true; name = "coptic-mic"; start() }
     }
 
-    /**
-     * Run a step, then rest at least as long as the step took (and at least
-     * 1.5 s), so a slow phone always keeps half its processor for the screen.
-     */
-    private fun loop(session: OrtSession, vocab: List<String>) {
+    /** Run a step, then rest at least as long as it took (and at least STEP_MS). */
+    private fun loop(session: OrtSession, vocab: Map<Int, String>) {
         if (!running) return
         val t0 = SystemClock.elapsedRealtime()
         step(session, vocab)
@@ -160,9 +213,8 @@ class CopticListener(
         }
     }
 
-    /** Recognize the sounds of the last 4 seconds and send them. */
-    private fun step(session: OrtSession, vocab: List<String>) {
-        if (!running) return
+    /** Recognize the sounds of the last 4 seconds and send them to the page. */
+    private fun step(session: OrtSession, vocab: Map<Int, String>) {
         try {
             val audio: FloatArray
             synchronized(lock) {
@@ -170,38 +222,28 @@ class CopticListener(
                 if (n < SAMPLE_RATE) return
                 audio = FloatArray(n) { i -> ring[((written - n + i) % ring.size).toInt()] }
             }
-            // the model expects zero-mean, unit-variance audio
-            val mean = audio.average().toFloat()
+            var mean = 0.0
+            for (v in audio) mean += v
+            mean /= audio.size
             var sq = 0.0
             for (v in audio) sq += (v - mean) * (v - mean)
-            val std = sqrt(sq / audio.size).toFloat() + 1e-7f
-            if (std < 0.003f) { onSounds("[]"); return } // silence
-            for (i in audio.indices) audio[i] = (audio[i] - mean) / std
+            if (sqrt(sq / audio.size) < 0.003) { onSounds("[]"); return } // silence
 
             val t0 = SystemClock.elapsedRealtime()
+            val feats = fbank.compute(audio)
+            val flat = FloatArray(feats.size * 80)
+            for (f in feats.indices) System.arraycopy(feats[f], 0, flat, f * 80, 80)
             val env = OrtEnvironment.getEnvironment()
-            OnnxTensor.createTensor(env, FloatBuffer.wrap(audio), longArrayOf(1, audio.size.toLong())).use { input ->
-                session.run(mapOf("audio" to input)).use { out ->
-                    @Suppress("UNCHECKED_CAST")
-                    val logits = (out[0].value as Array<Array<FloatArray>>)[0]
-                    val phones = JSONArray()
-                    var last = -1
-                    for (frame in logits) { // greedy CTC: best token per frame, merge repeats, drop blanks
-                        var best = 0
-                        for (k in frame.indices) if (frame[k] > frame[best]) best = k
-                        if (best != last) {
-                            val p = vocab[best]
-                            if (p != "<pad>" && p != "<s>" && p != "</s>" && p != "<unk>" && p != "|") phones.put(p)
-                        }
-                        last = best
+            OnnxTensor.createTensor(env, FloatBuffer.wrap(flat), longArrayOf(1, feats.size.toLong(), 80)).use { x ->
+                OnnxTensor.createTensor(env, LongBuffer.wrap(longArrayOf(feats.size.toLong())), longArrayOf(1)).use { lens ->
+                    session.run(mapOf("x" to x, "x_lens" to lens)).use { out ->
+                        @Suppress("UNCHECKED_CAST")
+                        val logProbs = (out[0].value as Array<Array<FloatArray>>)[0]
+                        onSounds(decode(logProbs, vocab).toString())
                     }
-                    onSounds(phones.toString())
                 }
             }
-            if (++steps == 2) {
-                val ms = SystemClock.elapsedRealtime() - t0
-                onStatus("Coptic AI running (${ms} ms per step)")
-            }
+            if (++steps == 2) onStatus("Coptic AI running (${SystemClock.elapsedRealtime() - t0} ms per step)")
         } catch (e: Throwable) {
             running = false
             onFailed("Coptic AI stopped: ${e.message ?: e.javaClass.simpleName}")
@@ -211,6 +253,29 @@ class CopticListener(
     companion object {
         const val SAMPLE_RATE = 16000
         const val WINDOW_S = 4
-        const val STEP_MS = 1500L
+        const val STEP_MS = 1000L
+        const val MODEL = "zipa_small_ns.ort"
+        private const val DIRECT_PENDING = "direct_load_pending"
+        private const val DIRECT_FAILED = "direct_load_failed"
+        /** Make "no sound" less likely, so quiet chanted syllables are still reported (tuned on real Coptic). */
+        const val BLANK_PENALTY = 3f
+        private val SKIP = setOf("<blk>", "<sos/eos>", "<unk>", "▁")
+
+        /** Greedy CTC: best symbol per frame (blank penalised), merge repeats, drop blanks. */
+        fun decode(logProbs: Array<FloatArray>, vocab: Map<Int, String>): JSONArray {
+            val phones = JSONArray()
+            var last = -1
+            for (frame in logProbs) {
+                var best = 0
+                var bestScore = frame[0] - BLANK_PENALTY
+                for (k in 1 until frame.size) if (frame[k] > bestScore) { best = k; bestScore = frame[k] }
+                if (best != last && best != 0) {
+                    val p = vocab[best]
+                    if (p != null && p !in SKIP) phones.put(p)
+                }
+                last = best
+            }
+            return phones
+        }
     }
 }

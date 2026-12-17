@@ -20,9 +20,37 @@ const settings = Object.assign(
 );
 const save = () => localStorage.setItem('reader-settings', JSON.stringify(settings));
 
-let book, matcher, soundTracker, recognition, listening = false, wakeLock = null, demoTimer = null;
-let cells = [];          // cells[para] = { west, cop, ar } -> { el, key, spans }
+let book, bookUrl, recognition, listening = false, wakeLock = null, demoTimer = null;
+let matcher = null, soundTracker = null;   // built when first needed (big books take a moment)
+let position = 0;        // the row being read
+let cellKeys = [];       // cellKeys[para] = text key shown in each column, in column order
+let sections = [];       // [{ pi, title, path, page }] in book order
+let sectionAt = [];      // sectionAt[para] = index into sections
+let currentRow = null, currentWords = [];
 let autoFollow = true;   // false while the user scrolls away by hand
+
+function getMatcher() {
+  if (!matcher) { matcher = new Matcher(book); matcher.jumpTo(position); }
+  return matcher;
+}
+function getTracker() {
+  // settings tuned on real Coptic recordings for the ZIPA model (research/step1)
+  if (!soundTracker) { soundTracker = new SoundTracker(book, { maxCost: 0.45, vowelGap: 0.5 }); soundTracker.jumpTo(position); }
+  return soundTracker;
+}
+// Move the reading position (a tap on a row, the contents list, or a match).
+function moveTo(pi, from) {
+  position = pi;
+  if (from !== matcher) matcher?.jumpTo(pi);
+  if (from !== soundTracker) soundTracker?.jumpTo(pi);
+  rememberPosition();
+}
+let saveTimer = null;
+function rememberPosition() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { (settings.positions ||= {})[bookUrl] = position; save(); }, 1500);
+}
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // ---------- rendering ----------
 
@@ -72,110 +100,119 @@ function renderHeader() {
   $('westName').textContent = COLUMN_NAMES[settings.thirdLang];
 }
 
+// The whole book is built as one HTML string: much faster on a phone than
+// creating tens of thousands of elements one by one. Rows off screen are not
+// laid out (content-visibility in style.css), and words become separate
+// elements only in the row being read.
 function renderBook() {
   const main = $('book');
-  main.innerHTML = '';
-  main.style.setProperty('--cols', columns().length || 1);
-  cells = [];
   const cols = columns();
+  main.style.setProperty('--cols', cols.length || 1);
+  cellKeys = []; sections = []; sectionAt = [];
+  currentRow = null; currentWords = [];
+  const html = [];
+  let lastRole = null;
   book.paragraphs.forEach((p, pi) => {
-    // a title in only one language is shown once, across all columns
-    if (p.section && (typeof p.section === 'string' || Object.keys(p.section).filter((k) => k !== 'path').length < 2)) {
-      const h = document.createElement('div');
-      h.className = 'row section single';
-      const c = document.createElement('div');
-      c.className = 'cell';
-      c.textContent = localized(p.section, 'en');
-      h.append(c);
-      main.append(h);
-    } else if (p.section) {
-      const h = document.createElement('div');
-      h.className = 'row section';
-      for (const col of cols) {
-        const c = document.createElement('div');
-        c.className = `cell col-${col}`;
-        const lang = colLang(col);
-        c.textContent = localized(p.section, lang === 'cop' ? 'cop' : lang) || localized(p.section, 'en');
-        if (col === 'ar') c.dir = 'rtl';
-        h.append(c);
+    if (p.section) {
+      const title = localized(p.section, 'en');
+      sections.push({ pi, title, path: p.section.path || '', page: p.page });
+      lastRole = null;
+      const sid = `s-${sections.length - 1}`;
+      const langs = typeof p.section === 'string' ? [] : Object.keys(p.section).filter((k) => k !== 'path');
+      if (langs.length < 2) { // a title in one language is shown once, across all columns
+        html.push(`<div class="row section single" id="${sid}"><div class="cell">${esc(title)}</div></div>`);
+      } else {
+        html.push(`<div class="row section" id="${sid}">`);
+        for (const col of cols) {
+          const lang = colLang(col);
+          const t = localized(p.section, lang) || title;
+          html.push(`<div class="cell col-${col}"${col === 'ar' ? ' dir="rtl"' : ''}>${esc(t)}</div>`);
+        }
+        html.push('</div>');
       }
-      main.append(h);
     }
+    sectionAt[pi] = sections.length - 1;
     if (p.kind === 'rubric') { // instructions in the book, not spoken
-      const r = document.createElement('div');
-      r.className = 'row rubric';
-      r.id = `p-${pi}`;
-      r.textContent = p.text.en || '';
-      main.append(r);
-      cells[pi] = {};
+      html.push(`<div class="row rubric" id="p-${pi}">${esc(p.text.en || '')}</div>`);
+      lastRole = null;
       return;
     }
-    const row = document.createElement('div');
-    row.className = 'row para';
-    row.id = `p-${pi}`;
-    row.onclick = () => { matcher.jumpTo(pi); soundTracker.jumpTo(pi); autoFollow = true; highlight({ para: pi }, true); };
-    cells[pi] = {};
-    for (const col of cols) {
-      const key = keyFor(col, p);
-      const cell = document.createElement('div');
-      cell.className = `cell col-${col} key-${key}`;
-      if (isRtl(key)) cell.dir = 'rtl';
-      if (p.role && book.roles?.[p.role]) {
-        const r = document.createElement('div');
-        r.className = 'role';
-        r.textContent = localized(book.roles[p.role], colLang(col));
-        cell.append(r);
-      }
-      const body = document.createElement('div');
-      body.className = 'text';
-      body.textContent = p.text[key] || '';
-      if (!p.text[key]) body.classList.add('empty');
-      cell.append(body);
-      row.append(cell);
-      cells[pi][col] = { key, body, spans: null };
-    }
-    main.append(row);
+    // the speaker is named where it changes, as in the printed book
+    const role = p.role && p.role !== lastRole && book.roles?.[p.role] ? book.roles[p.role] : null;
+    if (p.role) lastRole = p.role;
+    const keys = cols.map((col) => keyFor(col, p));
+    cellKeys[pi] = keys;
+    html.push(`<div class="row para${role ? ' speaker' : ''}" id="p-${pi}">`);
+    cols.forEach((col, k) => {
+      const key = keys[k], t = p.text[key] || '';
+      const r = role ? ` data-role="${esc(localized(role, colLang(col)))}"` : '';
+      html.push(`<div class="cell col-${col} key-${key}${t ? '' : ' empty'}"${isRtl(key) ? ' dir="rtl"' : ''}${r}>${esc(t)}</div>`);
+    });
+    html.push('</div>');
   });
+  main.innerHTML = html.join('');
   renderHeader();
-  highlight(matcher.current, true);
+  $('contentsList').innerHTML = '';   // rebuilt when opened
+  highlight({ para: position }, true);
 }
+
+$('book').addEventListener('click', (e) => {
+  const row = e.target.closest('.para');
+  if (!row) return;
+  const pi = +row.id.slice(2);
+  moveTo(pi);
+  autoFollow = true;
+  highlight({ para: pi }, true);
+});
 
 // ---------- highlighting ----------
 
 // Split a cell's text into word spans only when needed (keeps big books light).
-function wordSpans(c) {
-  if (c.spans) return c.spans;
+const spanCache = new WeakMap();
+function wordSpans(cell) {
+  if (spanCache.has(cell)) return spanCache.get(cell);
   const spans = [];
-  const text = c.body.textContent;
-  c.body.textContent = '';
+  const text = cell.textContent;
+  cell.textContent = '';
   for (const w of text.split(/(\s+)/)) {
-    if (!w.trim()) { c.body.append(w); continue; }
+    if (!w.trim()) { cell.append(w); continue; }
     const span = document.createElement('span');
     span.textContent = w;
-    c.body.append(span);
+    cell.append(span);
     // one shown word can be several matcher tokens ("Lord's" -> lord, s)
     for (let i = 0; i < Math.max(1, tokenize(w).length); i++) spans.push(span);
   }
-  return (c.spans = spans);
+  spanCache.set(cell, spans);
+  return spans;
 }
 
 function highlight({ para, lang, idx }, instant = false) {
-  document.querySelectorAll('.para.current').forEach((e) => e.classList.remove('current'));
-  document.querySelectorAll('.word-now').forEach((e) => e.classList.remove('word-now'));
   const row = $(`p-${para}`);
   if (!row) return;
-  row.classList.add('current');
+  if (row !== currentRow) {
+    currentRow?.classList.remove('current');
+    row.classList.add('current');
+    currentRow = row;
+    showSection(para);
+  }
+  for (const w of currentWords) w.classList.remove('word-now');
+  currentWords = [];
   // mark the word in whichever column shows the text that was matched
   if (lang) {
-    for (const c of Object.values(cells[para] || {})) {
-      if (c.key === lang) {
-        const spans = wordSpans(c);
-        if (spans[idx]) spans[idx].classList.add('word-now');
-      }
-    }
+    (cellKeys[para] || []).forEach((key, k) => {
+      if (key !== lang) return;
+      const span = wordSpans(row.children[k])[idx];
+      if (span) { span.classList.add('word-now'); currentWords.push(span); }
+    });
   }
   if (autoFollow) scrollToRow(row, instant);
   else $('backToCurrent').hidden = false;
+}
+
+// The top bar names the part of the service being read.
+function showSection(para) {
+  const s = sections[sectionAt[para]];
+  $('sectionName').textContent = s ? s.title : '';
 }
 
 function scrollToRow(row, instant) {
@@ -204,7 +241,7 @@ function scrollToRow(row, instant) {
 let programmaticScroll = false, scrollTimer;
 window.addEventListener('scroll', () => {
   if (programmaticScroll) return;
-  const row = document.querySelector('.para.current');
+  const row = currentRow;
   if (!row) return;
   const r = row.getBoundingClientRect();
   const visible = r.bottom > 0 && r.top < window.innerHeight;
@@ -215,7 +252,7 @@ window.addEventListener('scroll', () => {
 $('backToCurrent').onclick = () => {
   autoFollow = true;
   $('backToCurrent').hidden = true;
-  scrollToRow(document.querySelector('.para.current'));
+  if (currentRow) scrollToRow(currentRow);
 };
 
 // ---------- following ----------
@@ -223,9 +260,10 @@ $('backToCurrent').onclick = () => {
 function onHeard(text, languages = MATCH_LANGS[settings.speechLang]) {
   $('heard').textContent = text.split(/\s+/).slice(-9).join(' ');
   $('heard').classList.toggle('show', !!text);
-  const r = matcher.locate(text, { languages });
+  const m = getMatcher();
+  const r = m.locate(text, { languages });
   if (r) {
-    soundTracker.jumpTo(r.para);
+    moveTo(r.para, m);
     highlight(r);
     setStatus(`Following · ${Math.round(Math.min(r.score, 1) * 100)}% sure`);
   }
@@ -259,9 +297,10 @@ window.nativeSounds = (json) => {
   const phones = JSON.parse(json);
   $('heard').textContent = '♪ ' + phones.join('');
   $('heard').classList.toggle('show', phones.length > 0);
-  const r = soundTracker.locate(phones);
+  const t = getTracker();
+  const r = t.locate(phones);
   if (r) {
-    matcher.jumpTo(r.para);
+    moveTo(r.para, t);
     highlight({ para: r.para });
     setStatus('Following the Coptic by sound');
   }
@@ -271,6 +310,7 @@ window.nativeStopped = (msg) => { if (listening) { stopListening(); if (msg) set
 
 function startListening() {
   stopDemo();
+  if (settings.speechLang === 'cop') getTracker(); else getMatcher();
   if (NATIVE) {
     NATIVE.start(settings.speechLang);
     listening = true;
@@ -324,16 +364,20 @@ function startDemo() {
   if (listening) stopListening();
   const plan = [];
   const langs = ['cop_lat', settings.thirdLang, 'ar'];
+  const from = position;
   book.paragraphs.forEach((p, i) => {
+    if (i < from || p.kind === 'rubric') return;   // instructions are not read aloud
     // rotate the preferred language per row, use the first one the row has
     const prefer = langs.map((_, k) => langs[(i + k) % langs.length]);
     const lang = prefer.find((l) => p.text[l]);
     if (lang) for (const w of p.text[lang].split(/\s+/)) plan.push([w, lang]);
   });
-  matcher.jumpTo(0);
+  getMatcher();
+  moveTo(from);
   autoFollow = true;
+  window.closeSettings();
   let i = 0, heard = [];
-  $('demo').textContent = '■';
+  $('demo').textContent = '■ Stop the demo';
   setStatus('Demo: following a simulated service');
   demoTimer = setInterval(() => {
     if (i >= plan.length) { stopDemo(); setStatus('Demo finished'); return; }
@@ -346,7 +390,7 @@ function startDemo() {
 function stopDemo() {
   clearInterval(demoTimer);
   demoTimer = null;
-  $('demo').textContent = '▶';
+  $('demo').textContent = '▶ Demo: play through the book';
 }
 
 // ---------- settings ----------
@@ -374,20 +418,73 @@ $('fontSize').oninput = (e) => { settings.fontSize = +e.target.value; save(); ap
 function syncTopbar() {
   document.documentElement.style.setProperty('--topbar', $('topbar').offsetHeight + 'px');
 }
-function openSettings() {
+const PANELS = { settings: 'menu', contents: 'contentsButton' };
+function openPanel(id) {
+  window.closeSettings();
   syncTopbar();
-  $('settings').hidden = false;
-  $('menu').setAttribute('aria-expanded', 'true');
+  if (id === 'contents') fillContents();
+  $(id).hidden = false;
+  $(PANELS[id]).setAttribute('aria-expanded', 'true');
+  if (id === 'contents') {
+    $('contentsList').querySelector('.here')?.scrollIntoView({ block: 'center' });
+  }
 }
+// Closes whichever panel is open; the phone's Back button calls this too.
 window.closeSettings = () => {
-  if ($('settings').hidden) return false;
-  $('settings').hidden = true;
-  $('menu').setAttribute('aria-expanded', 'false');
-  return true;
+  let closed = false;
+  for (const [id, button] of Object.entries(PANELS)) {
+    if (!$(id).hidden) { $(id).hidden = true; $(button).setAttribute('aria-expanded', 'false'); closed = true; }
+  }
+  return closed;
 };
-$('menu').onclick = () => ($('settings').hidden ? openSettings() : window.closeSettings());
+$('menu').onclick = () => ($('settings').hidden ? openPanel('settings') : window.closeSettings());
+$('contentsButton').onclick = () => ($('contents').hidden ? openPanel('contents') : window.closeSettings());
 $('settingsDone').onclick = () => window.closeSettings();
-$('book').addEventListener('click', () => window.closeSettings(), true);
+$('book').addEventListener('click', (e) => { if (window.closeSettings()) e.stopPropagation(); }, true);
+
+// Contents: every section of the book; a tap moves the reading position there.
+function fillContents() {
+  const list = $('contentsList');
+  const here = sectionAt[position];
+  if (!list.childElementCount) {
+    const html = [];
+    let path = null;
+    sections.forEach((s, i) => {
+      if (s.path && s.path !== path) html.push(`<div class="group">${esc(s.path)}</div>`);
+      path = s.path;
+      html.push(`<button type="button" data-i="${i}">${esc(s.title)}${s.page ? `<span class="pg">${s.page}</span>` : ''}</button>`);
+    });
+    list.innerHTML = html.join('') || '<p class="none">This book has no sections.</p>';
+  }
+  list.querySelector('.here')?.classList.remove('here');
+  list.querySelector(`[data-i="${here}"]`)?.classList.add('here');
+  $('contentsFilter').value = '';
+  filterContents();
+}
+function filterContents() {
+  const q = $('contentsFilter').value.trim().toLowerCase();
+  for (const el of $('contentsList').children) {
+    el.hidden = !!q && (el.classList.contains('group') || !el.textContent.toLowerCase().includes(q));
+  }
+}
+$('contentsFilter').oninput = filterContents;
+$('contentsList').onclick = (e) => {
+  const b = e.target.closest('button[data-i]');
+  if (!b) return;
+  const s = sections[+b.dataset.i];
+  // the first spoken row of the section (skip instructions)
+  let pi = s.pi;
+  while (pi < book.paragraphs.length - 1 && book.paragraphs[pi].kind === 'rubric') pi++;
+  window.closeSettings();
+  moveTo(pi);
+  autoFollow = true;
+  highlight({ para: pi }, true);
+  const head = $(`s-${+b.dataset.i}`);   // show the section title too
+  if (head) {
+    programmaticScroll = true;
+    window.scrollTo({ top: head.getBoundingClientRect().top + window.scrollY - $('topbar').offsetHeight - $('colhead').offsetHeight - 8 });
+  }
+};
 window.addEventListener('resize', syncTopbar);
 syncTopbar();
 $('listen').onclick = () => (listening ? stopListening() : startListening());
@@ -403,13 +500,19 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-function loadBook(data) {
+function loadBook(data, url = null) {
   book = data;
-  matcher = new Matcher(book);
-  soundTracker = new SoundTracker(book);
+  bookUrl = url;
+  matcher = soundTracker = null;
+  const saved = settings.positions?.[url];
+  position = Number.isInteger(saved) && saved < book.paragraphs.length ? saved : 0;
   $('bookTitle').textContent = book.title || 'Coptic AI Reader';
   renderBook();
+  // Prepare the listener for the chosen language once the book is on screen.
+  clearTimeout(warmTimer);
+  warmTimer = setTimeout(() => (settings.speechLang === 'cop' ? getTracker() : getMatcher()), 1500);
 }
+let warmTimer = null;
 
 // Books shipped with the app (no other books are listed).
 const BOOKS = [['books/kholagy.json', 'Kholagi'], ['books/tasbeha.json', 'Tasbeha']];
@@ -426,7 +529,7 @@ function listBooks() {
 async function openBook(url) {
   setStatus('Opening book…');
   try {
-    loadBook(await (await fetch(url)).json());
+    loadBook(await (await fetch(url)).json(), url);
     settings.book = url; save();
     setStatus('Tap “Listen” when the service begins');
   } catch {

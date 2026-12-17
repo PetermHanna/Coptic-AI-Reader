@@ -66,7 +66,13 @@ function prior(delta) { // extra cost for moving `delta` rows from where we are
 
 export class SoundTracker {
   /** book: app book JSON. Uses each row's Coptic text (cop, else none). */
-  constructor(book, { maxCost = 0.55 } = {}) {
+  /**
+   * vowelGap: cost of an extra or missing vowel. Chant stretches one syllable
+   * over many notes, so recognizers hear extra vowels; making those cheaper than
+   * consonant errors keeps the match on track. 1 = no special treatment.
+   */
+  constructor(book, { maxCost = 0.55, vowelGap = 1 } = {}) {
+    this.vowelGap = vowelGap;
     const codes = [], coord = [], row = [];
     book.paragraphs.forEach((p, ri) => {
       const cop = p.text?.cop;
@@ -94,13 +100,16 @@ export class SoundTracker {
     if (q.length < 6 || !this.text.length) return null;
     const n = this.text.length, T = this.text;
     let prev = new Float32Array(n + 1), cur = new Float32Array(n + 1);
+    const gapOf = (code) => (VOWEL.has(ALPHA[code]) ? this.vowelGap : 1);
+    const bookGap = Float32Array.from(T, gapOf);
     for (const ch of q) { // fuzzy search with free start and end in the book
       const qi = CODE[ch] * N;
-      cur[0] = prev[0] + 1;
+      const extra = gapOf(CODE[ch]);     // a heard sound that is not in the book
+      cur[0] = prev[0] + extra;
       for (let j = 1; j <= n; j++) {
         const diag = prev[j - 1] + COST[qi + T[j - 1]];
-        const up = prev[j] + 1;
-        const left = cur[j - 1] + 1;
+        const up = prev[j] + extra;
+        const left = cur[j - 1] + bookGap[j - 1]; // a book sound that was not heard
         cur[j] = diag < up ? (diag < left ? diag : left) : (up < left ? up : left);
       }
       [prev, cur] = [cur, prev];

@@ -1,6 +1,7 @@
 # Builds the Android app (with the Coptic AI model inside) and publishes it
 # on the repository's Releases page as "Coptic Reader (latest)".
-# On the phone: open the release page, download CopticReader.apk, install.
+# On the phone: open the release page, download CopticReader.apk, install
+# (CopticReader-32bit.apk is for old 32-bit phones).
 name: Android app
 on:
   push:
@@ -19,18 +20,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The AI model (~320 MB) is converted once, then reused from the cache.
+      # The Coptic sound model (ZIPA small, ~70 MB) is fetched once, then reused from the cache.
       - name: Reuse converted model
         id: model
         uses: actions/cache@v4
         with:
           path: android/model
           key: coptic-model-${{ hashFiles('tools/export_model.py') }}
-      - name: Convert the model (first build only)
+      - name: Get the model (first build only)
         if: steps.model.outputs.cache-hit != 'true'
         run: |
-          python3 -m pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
-          python3 -m pip install --quiet transformers onnx onnxruntime onnxscript
+          python3 -m pip install --quiet onnxruntime onnx
           python3 tools/export_model.py android/model
           ls -la android/model
 
@@ -55,16 +55,17 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
-          cp app/build/outputs/apk/release/app-release.apk ../CopticReader.apk
-          ls -la ../CopticReader.apk
+          ./gradlew testReleaseUnitTest assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-arm64-v8a-release.apk ../CopticReader.apk
+          cp app/build/outputs/apk/release/app-armeabi-v7a-release.apk ../CopticReader-32bit.apk
+          ls -la ../CopticReader*.apk
 
       - name: Publish on the Releases page
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete app-latest --yes --cleanup-tag || true
-          gh release create app-latest CopticReader.apk \
+          gh release create app-latest CopticReader.apk CopticReader-32bit.apk \
             --target "$GITHUB_SHA" --prerelease \
             --title "Coptic Reader (latest)" \
-            --notes "Android app, build ${GITHUB_RUN_NUMBER}. Download CopticReader.apk on your phone and open it to install (allow installing from this source when Android asks). The Coptic AI runs on the phone and works offline."
+            --notes "Android app, build ${GITHUB_RUN_NUMBER}. Download CopticReader.apk on your phone and open it to install (allow installing from this source when Android asks). Only if Android says the app is not compatible (old 32-bit phones), use CopticReader-32bit.apk. The Coptic AI runs on the phone and works offline."

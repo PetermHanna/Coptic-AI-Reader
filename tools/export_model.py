@@ -1,47 +1,55 @@
-"""Convert the free phoneme model (facebook/wav2vec2-xlsr-53-espeak-cv-ft,
-Apache-2.0) to a small ONNX file the Android app runs on the phone.
-Writes OUT_DIR/w2v_int8.ort (~320 MB, ONNX Runtime's mobile format, which the
-app memory-maps so the weights are not copied into the app's memory) and
-OUT_DIR/vocab.json.
+"""Get the Coptic sound model for the Android app.
+
+Model: ZIPA small, CR-CTC, noisy-student 700k (Jian Zhu et al., "ZIPA: A family of
+efficient models for multilingual phone recognition", ACL 2025),
+https://huggingface.co/anyspeech/zipa-small-crctc-ns-700k, licence CC BY-NC-SA 4.0
+(free, non-commercial use with attribution). ~64M parameters, 70 MB int8 ONNX.
+
+Chosen over wav2vec2-xlsr-53-espeak (318 MB) after testing on 71 minutes of real
+Coptic liturgy (tasbeha.org, timed lines): same following accuracy (55% vs 54-61%
+within one line), 4.5x smaller, ~8x faster. See research/step1/README.md.
+
+Writes OUT_DIR/zipa_small_ns.ort (ONNX Runtime mobile format, memory-mapped by the
+app) and OUT_DIR/tokens.txt.
 Usage: python tools/export_model.py OUT_DIR"""
 import glob
-import json
+import hashlib
 import os
 import shutil
 import subprocess
 import sys
+import urllib.request
 
-import torch
-from onnxruntime.quantization import QuantType, quantize_dynamic
-from transformers import AutoProcessor, Wav2Vec2ForCTC
+REPO = 'anyspeech/zipa-small-crctc-ns-700k'
+REVISION = '797523ffb49e31e821a972313813cc4a26d902ef'
+FILES = {
+    'model.int8.onnx': 'c0a74847edb1224f90a5a1d20c501f81d841439e0692f8e32d1fe6bd94beaa77',
+    'tokens.txt': 'f8e042a0c9130532b22d03ec7cae2f75a23fbec70c450c31a8efb51787b2b8fe',
+}
 
-MODEL = 'facebook/wav2vec2-xlsr-53-espeak-cv-ft'
+
+def fetch(name, path):
+    url = f'https://huggingface.co/{REPO}/resolve/{REVISION}/{name}'
+    with urllib.request.urlopen(url, timeout=600) as r, open(path, 'wb') as f:
+        shutil.copyfileobj(r, f, 1 << 20)
+    digest = hashlib.sha256(open(path, 'rb').read()).hexdigest()
+    if digest != FILES[name]:
+        raise SystemExit(f'{name}: unexpected checksum {digest}')
 
 
 def main(out):
     os.makedirs(out, exist_ok=True)
-    proc = AutoProcessor.from_pretrained(MODEL)
-    model = Wav2Vec2ForCTC.from_pretrained(MODEL).eval()
-    vocab = {v: k for k, v in proc.tokenizer.get_vocab().items()}
-    with open(os.path.join(out, 'vocab.json'), 'w', encoding='utf8') as f:
-        json.dump([vocab[i] for i in range(len(vocab))], f, ensure_ascii=False)
-    fp32 = os.path.join(out, 'w2v_fp32.onnx')
-    torch.onnx.export(model, (torch.randn(1, 16000 * 5),), fp32,
-                      input_names=['audio'], output_names=['logits'],
-                      dynamic_axes={'audio': {1: 'n'}, 'logits': {1: 't'}},
-                      opset_version=17, dynamo=False)
-    # 8-bit weights: 4x smaller and a bit faster, same accuracy in our tests
-    int8 = os.path.join(out, 'w2v_int8.onnx')
-    quantize_dynamic(fp32, int8, weight_type=QuantType.QUInt8)
-    os.remove(fp32)
-    # mobile format: loads in place from a memory-mapped file
+    onnx = os.path.join(out, 'model.int8.onnx')
+    fetch('model.int8.onnx', onnx)
+    fetch('tokens.txt', os.path.join(out, 'tokens.txt'))
+    # mobile format: the app memory-maps it and uses the weights in place
     tmp = os.path.join(out, 'ort_tmp')
-    subprocess.run([sys.executable, '-m', 'onnxruntime.tools.convert_onnx_models_to_ort', int8,
+    subprocess.run([sys.executable, '-m', 'onnxruntime.tools.convert_onnx_models_to_ort', onnx,
                     '--output_dir', tmp, '--optimization_style', 'Fixed'], check=True)
-    shutil.move(glob.glob(os.path.join(tmp, '*.ort'))[0], os.path.join(out, 'w2v_int8.ort'))
+    shutil.move(glob.glob(os.path.join(tmp, '*.ort'))[0], os.path.join(out, 'zipa_small_ns.ort'))
     shutil.rmtree(tmp)
-    os.remove(int8)
-    print('done:', os.path.getsize(os.path.join(out, 'w2v_int8.ort')) // 1_000_000, 'MB')
+    os.remove(onnx)
+    print('done:', os.path.getsize(os.path.join(out, 'zipa_small_ns.ort')) // 1_000_000, 'MB')
 
 
 if __name__ == '__main__':

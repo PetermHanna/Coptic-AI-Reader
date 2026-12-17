@@ -1,9 +1,9 @@
 // Offline support: keep the app and every book you have opened on the phone,
 // so it works in a church basement without signal. Updates load in the
 // background and are used next time.
-const CACHE = 'reader-v1';
+const CACHE = 'reader-v2';
 const SHELL = [
-  './', 'index.html', 'manifest.webmanifest', 'src/app.js', 'src/matcher.js', 'src/style.css',
+  './', 'index.html', 'manifest.webmanifest', 'src/app.js', 'src/matcher.js', 'src/sounds.js', 'src/style.css',
   'fonts/NotoSansCoptic.woff2', 'fonts/NotoNaskhArabic-Regular.woff2', 'fonts/NotoNaskhArabic-Bold.woff2',
   'books/kholagy.json', 'books/tasbeha.json', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
